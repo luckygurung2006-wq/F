@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block title %}Login | Finora{% endblock %}
+{% block body %}
+<div class="auth-page">
+  <div class="auth-brand"><div class="brand-icon">F</div><div><b>finora</b><small>PERSONAL FINANCE</small></div></div>
+  <section class="auth-card">
+    <div class="auth-mark">↗</div><p class="eyebrow">WELCOME BACK</p>
+    <h1>Sign in to Finora</h1><p class="muted">Your money overview is just one step away.</p>
+    <form method="post" class="auth-form">
+      <label>Email address</label><input type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+      <label>Password</label><input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password">
+      <button class="btn primary full" type="submit">Login to your account <span>→</span></button>
+    </form>
+    <p class="auth-switch">Don't have an account? <a href="{{ url_for('signup') }}">Create account</a></p>
+  </section>
+  <p class="auth-foot">© 2026 Finora · Take control of your money.</p>
+</div>
+{% endblock %}

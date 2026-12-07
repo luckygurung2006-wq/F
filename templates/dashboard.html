@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block title %}Dashboard | Finora{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block body %}
+<div class="shell">
+<aside class="sidebar">
+<a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-icon">F</span><span>finora<small>PERSONAL FINANCE</small></span></a>
+<div class="nav-label">MENU</div><a class="nav active" href="#overview">▦ &nbsp; Overview</a><a class="nav" href="#transactions">↔ &nbsp; Transactions</a><a class="nav" href="#budget">◎ &nbsp; Budget planner</a><a class="nav" href="#analytics">▥ &nbsp; Analytics</a>
+<div class="side-note"><div class="spark">✦</div><b>Make every rupee count.</b><p>Build better money habits, one day at a time.</p></div>
+<div class="profile"><div class="avatar">{{ user_name[:1]|upper }}</div><div><b>{{ user_name }}</b><small>Personal account</small></div></div>
+<form action="{{ url_for('logout') }}" method="post"><button class="logout" type="submit">↪ Logout</button></form>
+</aside>
+<main class="main" id="overview">
+<header class="topbar"><div><p class="eyebrow">YOUR FINANCIAL SPACE</p><h1>Welcome back, {{ user_name.split()[0] }} <span>✦</span></h1><p class="sub">Here's your money overview for this month.</p></div>
+<form class="month-picker"><label>MONTH</label><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></form></header>
+<section class="cards">
+<div class="stat balance"><div class="stat-top"><span>Total balance</span><span class="stat-icon">◈</span></div><h2>₹{{ "{:,.2f}".format(balance) }}</h2><small>Income minus expenses this month</small></div>
+<div class="stat"><div class="stat-top"><span>Total income</span><span class="stat-icon green">↗</span></div><h2>₹{{ "{:,.2f}".format(income) }}</h2><small class="positive">Money received this month</small></div>
+<div class="stat"><div class="stat-top"><span>Total expenses</span><span class="stat-icon red">↘</span></div><h2>₹{{ "{:,.2f}".format(expense) }}</h2><small class="negative">Money spent this month</small></div>
+</section>
+<section class="content-grid">
+<div class="panel" id="analytics"><div class="panel-head"><div><h3>Cash flow</h3><p>Income vs expenses over time</p></div><span class="pill">Last 6 months</span></div><div class="chart-wrap"><canvas id="cashChart"></canvas></div></div>
+<div class="panel" id="budget"><div class="panel-head"><div><h3>Monthly budget</h3><p>Keep your spending on track</p></div><span class="budget-icon">◎</span></div>
+<div class="budget-amount"><b>₹{{ "{:,.0f}".format(expense) }}</b><span> / ₹{{ "{:,.0f}".format(budget) }}</span></div>
+{% set pct = (expense / budget * 100) if budget else 0 %}
+<div class="progress"><div style="width:{{ [pct,100]|min }}%;background:{{ '#e45c5c' if pct>100 else '#36b37e' }}"></div></div>
+<p class="budget-caption">{{ "{:.0f}".format(pct) }}% of your monthly budget used</p>
+<form action="{{ url_for('save_budget') }}" method="post" class="budget-form"><input type="hidden" name="month" value="{{ month }}"><label>Set budget (₹)</label><div class="inline"><input type="number" min="0" step="1" name="amount" placeholder="e.g. 15000" value="{{ budget }}" required><button class="btn dark">Save</button></div></form>
+</div></section>
+<section class="panel transactions" id="transactions">
+<div class="panel-head"><div><h3>Recent transactions</h3><p>Track where your money goes</p></div><a class="btn outline" href="{{ url_for('export',month=month) }}">⇩ Export report</a></div>
+<form action="{{ url_for('add') }}" method="post" class="add-form">
+<input name="title" placeholder="Transaction name" required>
+<select name="category"><option>Food</option><option>Shopping</option><option>Transport</option><option>Bills</option><option>Salary</option><option>Freelance</option><option>Education</option><option>Health</option><option>Entertainment</option><option>Other</option></select>
+<select name="kind"><option value="expense">Expense</option><option value="income">Income</option></select>
+<input name="amount" type="number" min="0.01" step="0.01" placeholder="Amount ₹" required>
+<input name="tx_date" type="date" value="{{ month }}-01" required>
+<button class="btn primary">+ Add</button></form>
+<div class="table-scroll"><table><thead><tr><th>TRANSACTION</th><th>CATEGORY</th><th>DATE</th><th>TYPE</th><th class="right">AMOUNT</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td><b>{{ r.title }}</b></td><td>{{ r.category }}</td><td>{{ r.tx_date }}</td><td class="{{ r.kind }}">{{ r.kind|capitalize }}</td><td class="right amount {{ r.kind }}">{{ '+' if r.kind=='income' else '−' }}₹{{ "{:,.2f}".format(r.amount) }}</td><td><form action="{{ url_for('delete',tx_id=r.id) }}" method="post"><button class="delete">×</button></form></td></tr>
+{% else %}<tr><td colspan="6" class="empty">No transactions for this month yet. Add your first one above!</td></tr>{% endfor %}
+</tbody></table></div></section>
+<footer>© 2026 Finora. Made for mindful money management.</footer>
+</main></div>
+<script>
+const labels={{ chart_rows|map(attribute='month')|list|tojson }};
+const incomes={{ chart_rows|map(attribute='income')|list|tojson }};
+const expenses={{ chart_rows|map(attribute='expense')|list|tojson }};
+new Chart(document.getElementById('cashChart'),{type:'bar',data:{labels,datasets:[
+{label:'Income',data:incomes,backgroundColor:'#36b37e',borderRadius:5},
+{label:'Expenses',data:expenses,backgroundColor:'#cbd5e1',borderRadius:5}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'₹'+v}},x:{grid:{display:false}}}}});
+</script>
+{% endblock %}
